@@ -1,0 +1,79 @@
+name: Deploy Static Site & Privacy Policy to GitHub Pages
+
+# Repositório PÚBLICO separado: esferreira/material-dourado-3d (R22-01, R22-02, R22-03, R23-01)
+# - Dispara EXCLUSIVAMENTE via workflow_dispatch (nunca em push).
+# - Monta _site/ e valida marcadores <<...>> / &lt;&lt;...&gt;&gt; APÓS a montagem (R23-01).
+# - Por padrão publica APENAS o site institucional + /privacidade/ (sem expor build Web Pro).
+# - Todas as GitHub Actions estão fixadas por SHA de commit.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_mode:
+        description: "O que publicar no GitHub Pages"
+        required: true
+        default: "privacy-only"
+        type: choice
+        options:
+          - privacy-only
+          - privacy-and-web
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public site repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Prepare static site artifact (_site)
+        run: |
+          mkdir -p _site/privacidade
+          cp .nojekyll _site/.nojekyll
+          if [ "${{ inputs.publish_mode }}" = "privacy-and-web" ]; then
+            if [ ! -f web/index.html ] || [ ! -f web/index.wasm ] || [ ! -f web/index.pck ]; then
+              echo "::error::publish_mode=privacy-and-web exige web/index.html, web/index.wasm e web/index.pck."
+              exit 1
+            fi
+            cp -r web/* _site/
+          else
+            cp index.html _site/index.html
+          fi
+          cp privacidade/index.html _site/privacidade/index.html
+          if [ -f privacidade/privacidade.md ]; then
+            cp privacidade/privacidade.md _site/privacidade/privacidade.md
+          fi
+
+      - name: Validate built artifact has no unfilled placeholders (R21-02 / R22-02 / R23-01)
+        run: |
+          if grep -rnE '<<|&lt;&lt;' _site/privacidade/; then
+            echo "::error::Marcadores pendentes (<<...>>) encontrados em _site/privacidade/. Preencha nome e e-mail do responsável antes de publicar!"
+            exit 1
+          fi
+          if [ ! -f _site/privacidade/index.html ]; then
+            echo "::error::Arquivo obrigatório _site/privacidade/index.html ausente!"
+            exit 1
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
