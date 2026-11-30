@@ -2,7 +2,8 @@
 
 Site oficial de informações e Política de Privacidade (em Português, English e Español) do aplicativo **Material Dourado 3D** (*Base Ten Blocks 3D* / *Bloques Multibase 3D*).
 
-- **Site Oficial:** `https://esferreira.github.io/material-dourado-3d/`
+- **Portfólio do Desenvolvedor (`OFFICIAL_SITE_URL`):** `https://esferreira.github.io/`
+- **Jogo Web:** `https://esferreira.github.io/material-dourado-3d/`
 - **Política de Privacidade:** `https://esferreira.github.io/material-dourado-3d/privacidade/`
 - **Responsável / Contato:** ECIO SOARES FERREIRA (`eciosf@gmail.com`)
 
